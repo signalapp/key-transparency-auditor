@@ -18,7 +18,9 @@
     <release.version>27</release.version>
     <micronaut.runtime>netty</micronaut.runtime>
     <exec.mainClass>org.signal.keytransparency.audit.Application</exec.mainClass>
-    <gson.version>2.15.0</gson.version>
+
+    <!-- override properties from micronaut-parent to resolve dependency convergence errors -->
+    <jspecify.version>1.0.1</jspecify.version>
 
     <!-- Note: always use the multi-arch manifest *LIST* here; see https://hub.docker.com/_/eclipse-temurin -->
     <docker.image>eclipse-temurin:27-jre-resolute@sha256:16a0cae9bfb17ab4257ac64e3d7585fc49233e7bdf3d376c4545289eaf193929</docker.image>
@@ -30,6 +32,27 @@
       <url>https://repo.maven.apache.org/maven2</url>
     </repository>
   </repositories>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Resolve dependency conflicts below. requireUpperBoundDeps fails the build if any dependency requests a
+           newer version in the future. They should also be ignored in dependabot.yml. -->
+
+      <!-- grpc-core declares an older version than the one required by micronaut-grpc-client-runtime -->
+      <dependency>
+        <groupId>com.google.code.gson</groupId>
+        <artifactId>gson</artifactId>
+        <version>2.14.0</version>
+      </dependency>
+
+      <!-- gRPC and gson declare an older version than the one required by Guava from Micronaut's parent POM -->
+      <dependency>
+        <groupId>com.google.errorprone</groupId>
+        <artifactId>error_prone_annotations</artifactId>
+        <version>2.50.0</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -55,14 +78,6 @@
     <dependency>
       <groupId>io.micronaut.grpc</groupId>
       <artifactId>micronaut-grpc-client-runtime</artifactId>
-      <exclusions>
-        <!-- micronaut-grpc-client-runtime's grpc-core dependency specifies a version
-        that conflicts with the one directly specified by micronaut-grpc-client-runtime. -->
-        <exclusion>
-          <groupId>com.google.code.gson</groupId>
-          <artifactId>gson</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>io.micronaut.test</groupId>
@@ -94,22 +109,8 @@
       <scope>compile</scope>
     </dependency>
     <dependency>
-      <!-- Resolve a dependency resolution conflict from micronaut-grpc-client-runtime by preferring
-      the newer, direct version specified in micronaut-grpc-client-runtime 4.12.0.-->
-      <groupId>com.google.code.gson</groupId>
-      <artifactId>gson</artifactId>
-      <version>${gson.version}</version>
-    </dependency>
-    <dependency>
       <groupId>io.grpc</groupId>
       <artifactId>grpc-protobuf</artifactId>
-      <!-- grpc-protobuf's grpc-api and guava dependencies pull in conflicting versions. -->
-      <exclusions>
-        <exclusion>
-          <groupId>com.google.errorprone</groupId>
-          <artifactId>error_prone_annotations</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
     <dependency>
       <groupId>io.grpc</groupId>
@@ -183,6 +184,8 @@
             <configuration>
               <rules>
                 <dependencyConvergence/>
+                <!-- Fail if any managed version is lower than a version requested by a dependency -->
+                <requireUpperBoundDeps/>
                 <requireMavenVersion>
                   <version>3.9.9</version>
                 </requireMavenVersion>

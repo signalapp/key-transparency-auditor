@@ -12,9 +12,10 @@ updates:
   - package-ecosystem: maven
     directory: /
     ignore:
-      # We pin these two dependencies to resolve transitive conflicts.
+      # Dependency convergence fixes, pinned to specific versions
+      - dependency-name: "com.google.code.gson:gson"
       - dependency-name: "com.google.errorprone:error_prone_annotations"
-      - dependency-name: "org.apache.httpcomponents:httpclient"
+      - dependency-name: "org.jspecify:jspecify"
     schedule:
       interval: monthly
     groups:
