@@ -10,6 +10,7 @@ jobs:
     permissions:
       id-token: write
       contents: write
+      packages: read
 
     steps:
       - name: Checkout main project
@@ -26,6 +27,13 @@ jobs:
         with:
           registry: ${{ vars.ECR_REGISTRY }}
 
+      - name: Log in to GitHub Container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Set up JDK
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -36,5 +44,6 @@ jobs:
       - name: Build and push container image
         run: |
           ./mvnw -e -B deploy \
+            -Psignalapp-java-image \
             -Dpackaging=docker \
             -Djib.to.image="${{ vars.ECR_REGISTRY }}/${{ vars.ECR_REPO }}:${GITHUB_REF_NAME}"
